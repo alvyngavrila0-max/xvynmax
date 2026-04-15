@@ -25,6 +25,8 @@ const MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
+const PRODUCTS_TEMPLATE_FILE = path.join(ROOT_DIR, "products.json");
+
 ensureDataFile();
 
 function ensureDataFile() {
@@ -33,7 +35,15 @@ function ensureDataFile() {
   }
 
   if (!fs.existsSync(PRODUCTS_FILE)) {
-    fs.writeFileSync(PRODUCTS_FILE, "[]", "utf8");
+    const seeded = seedProductsFromTemplate();
+    if (!seeded) {
+      fs.writeFileSync(PRODUCTS_FILE, "[]", "utf8");
+    }
+  } else {
+    const content = fs.readFileSync(PRODUCTS_FILE, "utf8").trim();
+    if (content === "" || content === "[]") {
+      seedProductsFromTemplate();
+    }
   }
 
   if (!fs.existsSync(SETTINGS_FILE)) {
@@ -52,6 +62,26 @@ function ensureDataFile() {
       "utf8"
     );
   }
+}
+
+function seedProductsFromTemplate() {
+  try {
+    if (fs.existsSync(PRODUCTS_TEMPLATE_FILE)) {
+      let templateData = fs.readFileSync(PRODUCTS_TEMPLATE_FILE, "utf8").trim();
+      if (templateData.charCodeAt(0) === 0xFEFF) {
+        templateData = templateData.slice(1);
+      }
+      const parsed = JSON.parse(templateData);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(parsed, null, 2), "utf8");
+        console.log(`Seeded ${parsed.length} product(s) from template into ${PRODUCTS_FILE}`);
+        return true;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to seed products from template:", err.message);
+  }
+  return false;
 }
 
 function readProducts() {
